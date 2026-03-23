@@ -1,0 +1,212 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Zoomer | Image Viewer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">Vision<span>OS</span></div>
+            <label for="fileInput" class="upload-btn">
+                Upload Image
+                <input type="file" id="fileInput" accept="image/*" hidden>
+            </label>
+        </header>
+
+        <main class="viewer-window">
+            <div id="canvas" class="canvas">
+                <img id="mainImage" src="" alt="" style="display: none;">
+                <div id="dropZone" class="drop-zone">
+                    <p>Select an image to start zooming</p>
+                </div>
+            </div>
+        </main>
+
+        <div class="control-bar">
+            <button class="btn" id="zoomOut" title="Zoom Out">−</button>
+            <div class="zoom-indicator" id="zoomLevel">100%</div>
+            <button class="btn" id="zoomIn" title="Zoom In">+</button>
+            <div class="divider"></div>
+            <button class="btn reset" id="resetBtn">Reset</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+<style>:root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #38bdf8;
+    --text: #f8fafc;
+}
+
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.app-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.9);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.logo { font-weight: bold; font-size: 1.5rem; }
+.logo span { color: var(--accent); }
+
+.upload-btn {
+    background: var(--accent);
+    color: #000;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.viewer-window {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+
+.canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    overflow: hidden; /* CRITICAL: keeps zoomed image inside */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+}
+
+#mainImage {
+    max-width: 90%;
+    max-height: 90%;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.control-bar {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card);
+    padding: 10px 20px;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.btn {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
+
+.btn:hover { background: rgba(255,255,255,0.1); }
+.zoom-indicator { font-size: 0.9rem; color: #94a3b8; width: 50px; text-align: center; }
+.divider { width: 1px; height: 20px; background: #334155; }
+</style><script>// 1. Select all necessary elements from the HTML
+const fileInput = document.getElementById('fileInput');
+const mainImage = document.getElementById('mainImage');
+const dropZone = document.getElementById('dropZone');
+const zoomInBtn = document.getElementById('zoomIn');
+const zoomOutBtn = document.getElementById('zoomOut');
+const resetBtn = document.getElementById('resetBtn');
+const zoomLevelText = document.getElementById('zoomLevel');
+
+// 2. Set the initial state
+let currentScale = 1; 
+const zoomStep = 0.2; // How much to zoom per click (20%)
+
+// 3. Handle Image Upload
+fileInput.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    
+    if (file) {
+        // Create a temporary URL for the uploaded file
+        const imageUrl = URL.createObjectURL(file);
+        
+        // Update the image element
+        mainImage.src = imageUrl;
+        mainImage.style.display = 'block';
+        
+        // Hide the "Upload/Placeholder" text
+        if (dropZone) dropZone.style.display = 'none';
+        
+        // Reset zoom to 100% for the new image
+        resetZoom();
+    }
+});
+
+// 4. Zoom Logic Functions
+function updateUI() {
+    // Apply the CSS transform scale
+    mainImage.style.transform = `scale(${currentScale})`;
+    
+    // Update the percentage text (e.g., 1.2 becomes 120%)
+    zoomLevelText.innerText = `${Math.round(currentScale * 100)}%`;
+}
+
+// 5. Button Event Listeners
+zoomInBtn.addEventListener('click', () => {
+    currentScale += zoomStep;
+    updateUI();
+});
+
+zoomOutBtn.addEventListener('click', () => {
+    // Prevent zooming out too far (minimum 20%)
+    if (currentScale > 0.4) {
+        currentScale -= zoomStep;
+        updateUI();
+    }
+});
+
+function resetZoom() {
+    currentScale = 1;
+    updateUI();
+}
+
+resetBtn.addEventListener('click', resetZoom);
+
+// 6. Optional: Keyboard Shortcuts for a better User Experience
+document.addEventListener('keydown', (e) => {
+    if (mainImage.style.display === 'block') {
+        if (e.key === '+') zoomInBtn.click();
+        if (e.key === '-') zoomOutBtn.click();
+        if (e.key === 'r') resetBtn.click();
+    }
+});
+</script>
